@@ -1,0 +1,254 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ethereum Transaction</title>
+<style>
+* { box-sizing:border-box; }
+
+body {
+  margin:0;
+  min-height:100vh;
+  background:#0c1020;
+  color:white;
+  font-family:Arial,sans-serif;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+}
+
+.dashboard {
+  width:100%;
+  max-width:420px;
+  background:#191f32;
+  padding:26px;
+  border-radius:20px;
+  box-shadow:0 12px 40px #0008;
+}
+
+.logo {
+  font-size:45px;
+  text-align:center;
+  color:#a5b5ff;
+}
+
+h2 { text-align:center; }
+
+.subtitle {
+  text-align:center;
+  color:#9ba6bd;
+  font-size:13px;
+}
+
+label {
+  display:block;
+  margin:20px 0 8px;
+  font-size:13px;
+  color:#c5cce0;
+}
+
+input {
+  width:100%;
+  padding:15px;
+  background:#252d43;
+  color:white;
+  border:1px solid #39445f;
+  border-radius:9px;
+  outline:none;
+  font-size:14px;
+}
+
+input:focus { border-color:#8295ff; }
+
+button {
+  width:100%;
+  padding:15px;
+  margin-top:22px;
+  background:#657cf5;
+  color:white;
+  border:0;
+  border-radius:9px;
+  font-weight:bold;
+  font-size:15px;
+  cursor:pointer;
+}
+
+button:disabled { opacity:.5; }
+
+.notice {
+  text-align:center;
+  color:#a5b5ff;
+  font-size:10px;
+  margin-top:20px;
+}
+
+#processing,#failed { display:none; text-align:center; }
+
+.spinner {
+  width:65px;
+  height:65px;
+  border:5px solid #303b59;
+  border-top-color:#8295ff;
+  border-radius:50%;
+  animation:spin 1s linear infinite;
+  margin:30px auto;
+}
+
+@keyframes spin {
+  to { transform:rotate(360deg); }
+}
+
+.timer {
+  font-size:34px;
+  color:#a5b5ff;
+  font-weight:bold;
+}
+
+.details {
+  background:#252d43;
+  padding:15px;
+  border-radius:10px;
+  text-align:left;
+  margin-top:20px;
+  overflow-wrap:anywhere;
+  font-size:13px;
+}
+
+.details p {
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+}
+
+.error {
+  font-size:55px;
+  color:#ff5151;
+}
+
+.failed-text {
+  color:#ff5151;
+  font-weight:bold;
+  font-size:21px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="dashboard" id="setup">
+  <div class="logo">♦</div>
+  <h2>Ethereum Transaction</h2>
+  <p class="subtitle">Transaction</p>
+
+  <label>Recipient Ethereum Address</label>
+  <input id="wallet"
+    type="text"
+    placeholder="0x..."
+    autocomplete="off">
+
+  <label>Amount (ETH)</label>
+  <input id="amount"
+    type="number"
+    placeholder="Enter ETH amount"
+    min="0"
+    step="any">
+
+  <button onclick="startDemo()">Continue</button>
+
+  <p class="notice">
+  </p>
+</div>
+
+<div class="dashboard" id="processing">
+  <div class="logo">♦</div>
+  <h2>Processing Transaction</h2>
+  <div class="spinner"></div>
+  <p class="subtitle">Running transaction...</p>
+  <div class="timer" id="timer">15</div>
+
+  <div class="details">
+    <p><span>Network</span><b>Ethereum</b></p>
+    <p><span>Amount</span><b id="showAmount"></b></p>
+    <p><span>Recipient</span><b id="showWallet"></b></p>
+    <p><span>Status</span><b>Processing</b></p>
+  </div>
+
+  <p class="notice">COMPLETE YOUR ETHEREUM TRANSACTION</p>
+</div>
+
+<div class="dashboard" id="failed">
+  <div class="error">✕</div>
+  <h2>Transaction Status</h2>
+  <p class="failed-text">TRANSACTION FAILED</p>
+  <p class="subtitle">
+    KINDLY CONTACT SOURCE.
+  </p>
+
+  <div class="details">
+    <p><span>Network</span><b>Ethereum</b></p>
+    <p><span>Asset</span><b>ETH</b></p>
+    <p><span>Amount</span><b id="failedAmount"></b></p>
+    <p><span>Recipient</span><b id="failedWallet"></b></p>
+    <p><span>Result</span><b style="color:#ff5151">Transaction failed</b></p>
+  </div>
+
+  <button onclick="resetDemo()">Try Again</button>
+  <p class="notice"></p>
+</div>
+
+<script>
+let countdown;
+
+function startDemo() {
+  const wallet = document.getElementById("wallet").value.trim();
+  const amount = document.getElementById("amount").value.trim();
+
+  if (!/^0x[a-fA-F0-9]{40}$/.test(wallet)) {
+    alert("Enter a valid Ethereum address.");
+    return;
+  }
+
+  if (!amount || !Number.isFinite(Number(amount)) ||
+      Number(amount) <= 0) {
+    alert("Enter a valid ETH amount.");
+    return;
+  }
+
+  document.getElementById("showWallet").textContent = wallet;
+  document.getElementById("failedWallet").textContent = wallet;
+  document.getElementById("showAmount").textContent = amount + " ETH";
+  document.getElementById("failedAmount").textContent = amount + " ETH";
+
+  document.getElementById("setup").style.display = "none";
+  document.getElementById("failed").style.display = "none";
+  document.getElementById("processing").style.display = "block";
+
+  let seconds = 15;
+  document.getElementById("timer").textContent = seconds;
+
+  clearInterval(countdown);
+
+  countdown = setInterval(() => {
+    seconds--;
+    document.getElementById("timer").textContent = seconds;
+
+    if (seconds <= 0) {
+      clearInterval(countdown);
+      document.getElementById("processing").style.display = "none";
+      document.getElementById("failed").style.display = "block";
+    }
+  }, 1000);
+}
+
+function resetDemo() {
+  clearInterval(countdown);
+  document.getElementById("failed").style.display = "none";
+  document.getElementById("setup").style.display = "block";
+}
+</script>
+
+</body>
+</html>
